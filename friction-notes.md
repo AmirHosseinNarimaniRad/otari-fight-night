@@ -17,6 +17,8 @@ Setup: macOS 27.0 on an Apple M4 Pro with 24 GB, Docker 29.6.1 (Desktop), Ollama
 - **Impact:** the 5 rows were kept unchecked, and the card counts "1 FAILED". The real cause (the model looping, so Ollama aborted the generation) is only in `docker compose logs otari`. Neither the card nor `fight-log.jsonl` says why. It did not recur in 13 other fights.
 - **Suggestion:** pass the provider's error text through in the 502 body, or record it in fight-log.jsonl.
 
+Correction (2026-12-01): the upstream reason is also visible in the Otari dashboard (Requests, Status = Error, open the request). Only the 502 response body to the client lacked it.
+
 ## F3. Editing team.yml can silently download models
 - **What:** `make fight` calls `ollama.ensure` (fightnight/ollama.py:61), which pulls every model named in the team file that isn't installed yet. There is no prompt and no size shown first, only a progress line.
 - **Impact:** a typo or an experimental tag in team.yml can start a multi-GB download. That matters on a nearly full disk or a metered connection.

@@ -139,7 +139,7 @@ Every claim below comes from controlled runs logged in [`experiments.md`](experi
 | E7a | **ablation: remove check from E6b** | -10 to -15 | 4–7 duplicate ids kept again. Check still earns its time. |
 | E7b/c | split vendor and category further | +6.5, but 176–186 s | Reverted: over the ~150 s time budget, and a bigger batch didn't save time (time follows output tokens). |
 | E2, E4, E5 | batch 3/8 for clean; batch 10/15 or a clearer duplicate rule for check; all stages on qwen2.5:1.5b | ≤ baseline | Reverted. The 1.5b model never sets `drop`, so junk and duplicates all stay (8.0% and 1.2%, losing by 36–43). |
-| E8 (run last, after the final team) | **junk prompt shows the exact output format with a generic example** | micro-benchmark, not 4 seeds | Junk rows kept per call fell from 39/120 to **0/120** (all-dash batches 39/60 → 0/60). See experiments.md. |
+| E8 (run last; this is the committed junk prompt) | **junk prompt shows the exact output format with a generic example** | micro-benchmark, not 4 seeds | Junk rows kept per call fell from 39/120 to **0/120** (all-dash batches 39/60 → 0/60). See experiments.md. |
 
 **Robustness on seeds never used for tuning** (8181, 9090, 1234, 5678; stock in the same runs):
 team 73.6 / 73.4 / 73.1 / 78.5, mean **74.7**, spread 5.4. Stock mean 54.4. **Won all 4, mean margin +20.3** (range +7.7 to +29.0).
@@ -171,19 +171,25 @@ Specific beats polite.
 
 **Where did setup or the fight slow you down or break?** Steps to reproduce if you can.
 
-> _To be written by the entrant._
+> **1. A repo made from the template fails the organizers' card check.** `check-card` requires the referee commit to be on `mozilla-ai/otari-fight-night` main, but "Use this template" creates a repo with a new one-commit history, so the check fails even though the files are identical. Repro: create a repo from the template, run `make fight`, then run `make check-card CARD=<fight-card.json>` in a clone of the upstream repo. It reports "referee commit … is not on origin/main". Nothing in the README or AGENTS.md mentions this. My coding agent found it, and I only got confirmation from Marcus on Discord after about 3–4 hours. A note in the README would have saved that time.
+>
+> **2. One request failed with a bare 502.** On 2026-11-30 (check stage, qwen2.5:3b), the response to the client only said `HTTP 502 … provider failed the request with HTTP 500`, with no reason. The real cause ("token repeat limit reached", the model looping) was in `docker compose logs otari`. I only found later that the dashboard also shows it: Requests, filter Status = Error, open the request. The 502 response itself should carry that reason.
+>
+> **3. `make fight` can start a large model download without asking.** If `team.yml` names a model that isn't installed, it is pulled with no size shown and no confirmation. My coding agent checked the size and pulled it by hand first because my disk was nearly full.
 
 **What did you look for in Otari (dashboard, logs, config) and not find?**
 
-> _To be written by the entrant._
+> I looked in the dashboard for three things: why a request failed, what prompt and response a request had, and Otari's version. The failure reason is there (Requests tab, filter Status = Error, open the request), but I only found it after looking around, and the trace's top-level span shows just "HTTP 502". Prompt and response are not shown. The dashboard says Otari never keeps them, with a link on how to keep them. That is a good default for privacy, but when a model loops or garbles output, the prompt is the first thing I want to see, so the fight README should say how to turn it on. I did not find Otari's version anywhere in the dashboard.
+>
+> Smaller things: every fight session is named `python-httpx`, so I can't tell which team stage sent it. When I pick a value in a filter dropdown, it disappears from the list and only shows up lower down as an active filter. That looked like a bug at first. It would be clearer if the option stayed in the list with a checkmark. The Welcome window also pushes "Connect otari.ai", which doesn't fit a fully local setup.
 
 **Would you put Otari in front of your own local models after this? Why or why not?**
 
-> _To be written by the entrant._
+> It depends on the use. I don't run local models myself yet, so I can't say it fits my daily work. I might try it later. What I liked: one key per team gave a clear usage split, the dashboard shows the provider (Ollama) for every request, and the gateway's own log proves every request stayed local. In the 24 hours I looked at, the dashboard showed 1 failed request out of about 3,020. What I would want fixed first: the 502 response should carry the upstream error reason. It also runs as an extra container, which is a cost if I only use a single model.
 
 ## 4. Video
 
 Link to your screen recording, up to 3 minutes, with your voice: `make fight` running, your fight
 card, and what you changed in `team.yml` and why.
 
-> _Video link: to be added by the entrant._
+> https://youtu.be/IJ_ZlJ9K4d0
