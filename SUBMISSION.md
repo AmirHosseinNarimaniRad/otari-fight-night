@@ -9,6 +9,8 @@ Final run of the committed team (`route-junk-specialists`, team sha `e14feb734a6
 `make fight`, PRESET=medium, ROWS=50, random seed 306060, on a branch built on upstream `main`.
 The organizers' `check-card` logic (`verify_card` against mozilla-ai `main`) returns **PASS**.
 
+The card was produced on a local branch built on upstream history; the same team files on this repo's `main` produce the same team sha (`e14feb734a61`). Marcus confirmed on Discord that template-created repos are fine.
+
 A single card is one draw; this one is a good draw. Here are the other results on seeds never used for tuning.
 The earlier runs used the same stages and prompts except an older `prompts/junk.md`
 (E6a; see E8 below). Some also ran under the starter name `small-batches`.
@@ -20,7 +22,7 @@ The earlier runs used the same stages and prompts except an older `prompts/junk.
 | default run | E6a | 543413 | 63.4 | 80.5 | +17.1 |
 | untuned seeds (section 2) | E6a | 8181 / 9090 / 1234 / 5678 | 54.4 mean | 74.7 mean | +20.3 mean, won 4 of 4 |
 
-That's 7 of 7 wins on seeds never used for tuning.
+That's 7 of 7 wins on seeds never used for tuning. (An earlier config, E3c, won only 2 of 4 on a different fresh set; see section 2.)
 
 ### Fight card: Otari Fight Night
 
@@ -133,11 +135,11 @@ Every claim below comes from controlled runs logged in [`experiments.md`](experi
 | E3b | check prompt → format-only, with canonical lists | 56.5 | +10 fixed, -5 broken. |
 | E3c | **route on empty id → 1-request junk stage** | **64.3** | Junk rows kept: 0 on all 4 seeds (before: 2/1/1/0, 5 broken cells each). The junk stage made 1 request on 3–6 rows, about 2 s. |
 | E6a | junk prompt spells out the exact `"drop": true` key | 64.0 | Fixed a seen failure: the model wrote `drop:true` *into the cells* of a header-like junk row. |
-| E8 | **junk prompt shows the exact output format with a generic example** | micro-benchmark, not 4 seeds | Junk rows kept per call fell from 39/120 to **0/120** (all-dash batches 39/60 → 0/60). See experiments.md. |
 | E6b | **clean split into two specialists** (vendor+category / date+amount+note) | **75.1** | Better on every seed. Broken 22→12, lost rows 47→9. Date/category/note +10–18 points each. |
 | E7a | **ablation: remove check from E6b** | -10 to -15 | 4–7 duplicate ids kept again. Check still earns its time. |
 | E7b/c | split vendor and category further | +6.5, but 176–186 s | Reverted: over the ~150 s time budget, and a bigger batch didn't save time (time follows output tokens). |
 | E2, E4, E5 | batch 3/8 for clean; batch 10/15 or a clearer duplicate rule for check; all stages on qwen2.5:1.5b | ≤ baseline | Reverted. The 1.5b model never sets `drop`, so junk and duplicates all stay (8.0% and 1.2%, losing by 36–43). |
+| E8 (run last, after the final team) | **junk prompt shows the exact output format with a generic example** | micro-benchmark, not 4 seeds | Junk rows kept per call fell from 39/120 to **0/120** (all-dash batches 39/60 → 0/60). See experiments.md. |
 
 **Robustness on seeds never used for tuning** (8181, 9090, 1234, 5678; stock in the same runs):
 team 73.6 / 73.4 / 73.1 / 78.5, mean **74.7**, spread 5.4. Stock mean 54.4. **Won all 4, mean margin +20.3** (range +7.7 to +29.0).
@@ -155,6 +157,7 @@ The team's score on new seeds matches its tuning-seed score (75.1). The previous
 - **Confound in E6b.** The specialist prompts leave out the `{sample}` reference rows, which halves tokens per request (about 1,100 vs 2,070). Part of the gain may come from shorter requests, not specialization alone.
 - **The junk route uses one generator fact:** junk rows always have an empty id (`fightnight/corrupt.py`). A model still makes every drop decision; code only routes by id. Prompts hold only generator-level knowledge (lists, map, synonyms, formats, the 2026 year). No golden rows, no dataset ids. The answer-key check is clean on every card.
 - **Cost:** 37 requests and 134–140 s of request time, against stock's 12 and 87–92 s. Weights are equal (1.93 GB), so net repair per GB is higher (45.2 vs 27.6 on this card; 33.0 vs 19.9 and 41.7 vs 32.8 on the two earlier default runs).
+- **Tools:** I used Claude Code as a coding agent (allowed by the kit's AGENTS.md) to run the experiment loop, and I reviewed each decision. The feedback answers (section 3) and the video are my own.
 
 ### What I'd try next
 - **Category without the time cost:** E7b's category-from-vendor stage added about +11 category points but about 45 s. Folding the table lookup into the check stage, which already reads every row, could keep most of the gain at no extra requests.
