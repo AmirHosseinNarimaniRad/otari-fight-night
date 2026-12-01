@@ -277,3 +277,25 @@ Per-column repair, mean of 4 seeds (%):
   - 2 of 3 junk rows kept: the junk model wrote `drop` into the cells of all-dash rows instead of adding the key. Same failure mode as on seed 7777, so E6a reduced it but did not remove it.
   - Not fixed, because experiments had closed.
 - Previous default run of the same stages (seed 543413): 80.5 vs 63.4, +17.1.
+
+## E8: Junk-stage glitch fix, measured with a micro-benchmark (time-boxed, after the final card)
+- **Problem:** on the 996020 card the junk model wrote `drop` into the cells of all-dash rows instead of adding the key, so 2 junk rows were kept (10 broken cells).
+- **Micro-benchmark:**
+  - Each call goes through the referee's own code (`Runner._map` → `Otari.chat` with the team key, qwen2.5:3b, temperature 0.1, the referee's appended drop line), then the referee's drop rules.
+  - A failure means a junk row survives. 20 calls per case.
+  - Synthetic rows built from the four junk shapes in `fightnight/corrupt.py:_junk_row`, not from `data/`.
+
+| case | E6a junk prompt (current) | E8 prompt (example format) |
+|---|---|---|
+| all-dash row ×1 | **20/20 kept** (all with `drop` written into cells) | 0/20 |
+| all-dash rows ×3 | **19/20 kept** (all with `drop` written into cells) | 0/20 |
+| header-like row ×1 | 0/20 | 0/20 |
+| TOTAL row ×1 | 0/20 | 0/20 |
+| all-empty row ×1 | 0/20 | 0/20 |
+| mixed batch (all 4 shapes) | 0/20 | 0/20 |
+| **total** | **39/120** | **0/120** |
+
+- The glitch is systematic for batches made only of dash rows. It showed up in only 2 of 43 fights because the check stage also drops empty-id rows and usually rescues them.
+- **Change:** `prompts/junk.md` now says to copy all six keys and add `"drop": true`, with one generic input/output example (placeholder values `"x"`, empty id). Nothing else changed.
+- **Decision:** adopted (0/120, no regression on any shape).
+- **New default card** (seed 306060): **87.2 vs stock 53.2, +34.0**, 0 broken, 0 junk and 0 duplicates kept, 137 s, 37 requests. verify_card: PASS. Team sha `e14feb734a61`. One draw.
