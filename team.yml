@@ -1,35 +1,47 @@
-# Your team. This is the file you edit.
+# route-junk-specialists: one model (qwen2.5:3b, 1.93 GB), five stages.
 #
-# Rows flow through the stages in order. Four stage types:
-#   map     one model, rows in batches of `batch`, with `prompt` as its instructions.
-#           A model may add keys (like a tag) or mark a row "drop": true.
-#   route   split rows by the value of a column (`by`) and send each group to the stage
-#           named in `to`. "*" catches the rest; without "*", unmatched rows pass through
-#           untouched (cheap: rows tagged ok skip every model). Targets run only on their group.
-#   vote    several `models` answer for one `column`; the majority wins, ties go to the first.
-#   verify  one model re-checks rows against the clean sample; `retry` re-sends rows it flags.
+#   split      route (plain code): rows with an empty id go to `junk`; every row with an id
+#              passes through untouched.
+#   junk       map, 1 request per fight: marks the empty-id rows (header repeats, TOTAL,
+#              dashes, blanks) "drop": true.
+#   clean-vc   map, batch 5: vendor -> canonical name, category from vendor and synonyms.
+#   clean-dan  map, batch 5: date -> YYYY-MM-DD, amount -> 0.00, note -> trimmed, unquoted.
+#   check      verify, batch 5: format-only pass; drops empty-id rows and later copies of an id.
 #
-# Any Ollama model name works (it is pulled if missing). A model written as
-# otari-ai:<vendor>/<model> (for example otari-ai:openai/gpt-oss-120b) goes to otari.ai through the same gateway, costs money, and
-# the fight card marks those rows as not processed locally.
-#
-# Prompts are markdown files; {sample} inside one is replaced by 20 clean reference rows.
-# The referee reads the last JSON array in each reply. Ids are never the model's to change.
+# Prompts hold only generator-level knowledge from fightnight/corrupt.py (vendor list, the
+# vendor -> category map, category synonyms, date/amount/note formats, the year 2026).
+# Why each stage is here, with ablations: experiments.md and SUBMISSION.md.
 
-name: small-batches
-# The stock team with one change: batches of 5 instead of 10. On the reference machine that
-# alone took the cleaner from 21 lost rows to 0. Start here, then try a second model, a route,
-# a vote on the category column, or your own prompts. See teams/triage-and-route.yml for an
-# architecture that lost, and why.
+name: route-junk-specialists
 stages:
-  - name: clean
+  # Plain-code split: rows with an empty id (generator junk: header repeats, TOTAL, dashes, blanks)
+  # go to the junk stage; every row with an id passes through to clean untouched.
+  - name: split
+    type: route
+    by: id
+    to:
+      "": junk
+
+  - name: junk
+    type: map
+    model: qwen2.5:3b
+    batch: 10
+    prompt: prompts/junk.md
+
+  - name: clean-vc
     type: map
     model: qwen2.5:3b
     batch: 5
-    prompt: prompts/clean.md
+    prompt: prompts/clean-vendor-category.md
+
+  - name: clean-dan
+    type: map
+    model: qwen2.5:3b
+    batch: 5
+    prompt: prompts/clean-date-amount-note.md
 
   - name: check
     type: verify
     model: qwen2.5:3b
     batch: 5
-    prompt: prompts/check.md
+    prompt: prompts/check-formats.md
